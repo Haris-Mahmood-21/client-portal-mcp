@@ -61,3 +61,19 @@
 - **User request:** Asked to run `git init`, verify `.env`, `.venv`, and token files are ignored (`git status`, `git check-ignore`), check tracked files for strings starting with `"cp_"`, and create three ordered commits without pushing (`plan, AI note and AI-LOG.md`; `Phase 1: project setup, models and initial migration`; `Phase 2: core services, auth, confirm flow, audit and seed`).
 - **What AI did:** Updated `.gitignore` to also ignore `.env.*` (with `!.env.example`), initialized the git repo on branch `main`, checked ignore rules and scanned for `cp_` tokens (none found — only placeholder examples in `PLAN.md`/`AI-LOG.md` and `mcp_types` in `uv.lock`), and created the three requested commits locally.
 - **Understanding / checking signals:** User proactively checked `.gitignore` coverage and searched for leaked `cp_` API tokens before committing and pushing.
+
+## 2026-12-14 — Phase 3 (MCP Server & Transports)
+
+- **User request:** `"start phase 3"`
+- **SDK inspection findings (`mcp==2.3.0`):**
+  - `MCPServer` uses `ArgModelBase` (which defaults to `extra="ignore"`) and `Tool.run` strips/validates arguments before invoking `@mcp.tool` callbacks.
+  - Subclassing `MCPServer` (`PortalMCPServer`) and overriding `call_tool` preserves raw unstripped arguments (so Pydantic `extra="forbid"` rejects and audits injected fields like `client_id`), enforces transport-isolated token extraction (`Authorization: Bearer` header for HTTP vs `PORTAL_API_TOKEN` for `stdio`), offloads synchronous `PortalService` calls via `anyio.to_thread.run_sync(...)`, audits unknown tool calls, and still runs through `ServerRunner`'s native init gate and protocol-version serialization.
+  - In `mcp==2.3.0`, `streamable_http_client(...)` yields a 2-tuple `(read_stream, write_stream)` (updated the scratch verification script after hitting a `ValueError` unpacking 3 values).
+- **What AI produced:**
+  - Updated `PLAN.md` (documented `mcp==2.3.0` `MCPServer` rename and verified sync worker-thread offloading).
+  - Updated `pyproject.toml` (added `client-portal-mcp = "client_portal_mcp.server:main"` script entrypoint) and ran `uv sync --offline`.
+  - Created `src/client_portal_mcp/server.py` (`PortalMCPServer`, `create_mcp_server`, `create_streamable_http_app` with `CORSMiddleware` for localhost/127.0.0.1 and `stateless_http=True` default, plus `main()` supporting `--transport http|stdio`, `--host`, `--port`, `--stateful`, `--json-response`).
+- **Verification results (against `client_portal_test`, leaving seeded `client_portal` clean):**
+  - `.venv/bin/ruff check src alembic`: passed (`All checks passed!`).
+  - `.venv/bin/client-portal-mcp --help`: passed.
+  - Streamable HTTP (`httpx2.ASGITransport` + `streamable_http_client`) and `stdio` (`stdio_client` subprocess) smoke verification: passed all checks (`tools/list`, unauthenticated HTTP rejection even with `PORTAL_API_TOKEN` set, Northwind `list_requests`, cross-tenant `get_request` on `BEACON_TARGET_REQUEST_ID` returning `"Request not found."`, extra `client_id` rejection, preview -> confirm `create_request`, and `stdio` `list_requests`), with `audit_log` recording `['rejected_auth', 'success', 'rejected_cross_tenant', 'rejected_validation', 'preview', 'success', 'success']`.

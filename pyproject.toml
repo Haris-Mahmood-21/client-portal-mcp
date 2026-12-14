@@ -23,6 +23,9 @@ dev = [
     "ruff>=0.8.0",
 ]
 
+[project.scripts]
+client-portal-mcp = "client_portal_mcp.server:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/client_portal_mcp"]
 

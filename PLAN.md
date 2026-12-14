@@ -20,7 +20,7 @@ Core requirements:
 ## 2. Tech Stack & Planned Layout
 
 - **Python:** 3.12+, managed with `uv`
-- **MCP:** Official `mcp` Python SDK (`FastMCP`)
+- **MCP:** Official `mcp` Python SDK (`mcp==2.3.0` `MCPServer`, renamed from `FastMCP` in v2)
 - **Transports:** Streamable HTTP (primary, token in HTTP header) + `stdio` (local testing, token via `PORTAL_API_TOKEN`)
 - **Database:** PostgreSQL 16 via `docker-compose.yml`
 - **ORM / Migrations:** SQLAlchemy 2.0 + `psycopg` 3 (sync) + Alembic
@@ -308,7 +308,7 @@ All tool input models use Pydantic v2 with `ConfigDict(extra="forbid")` so unexp
 
 ## 10. Open Pre-Implementation Checks
 
-1. **Sync SQLAlchemy inside FastMCP:** Verify how the installed `mcp` SDK version invokes sync vs. async tool handlers (whether sync tools run in a worker thread or directly on the asyncio event loop) before deciding whether to wrap DB calls with `anyio.to_thread.run_sync(...)`. Always open a fresh short-lived `Session` per call.
+1. **Sync SQLAlchemy inside MCPServer:** Verified on `mcp==2.3.0`: `MCPServer` executes sync tool handlers via `anyio.to_thread.run_sync(...)`, and our `ServerMiddleware` explicitly offloads synchronous `PortalService` calls via `anyio.to_thread.run_sync(...)` with a fresh short-lived `Session` per call.
 2. **Streamable HTTP & AI client compatibility:** Verify Streamable HTTP behavior (stateful session vs. `stateless_http=True` + custom `Authorization` header passing) with **MCP Inspector** and the real AI client selected for the demo screen recording.
 
 ---
