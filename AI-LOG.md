@@ -77,3 +77,28 @@
   - `.venv/bin/ruff check src alembic`: passed (`All checks passed!`).
   - `.venv/bin/client-portal-mcp --help`: passed.
   - Streamable HTTP (`httpx2.ASGITransport` + `streamable_http_client`) and `stdio` (`stdio_client` subprocess) smoke verification: passed all checks (`tools/list`, unauthenticated HTTP rejection even with `PORTAL_API_TOKEN` set, Northwind `list_requests`, cross-tenant `get_request` on `BEACON_TARGET_REQUEST_ID` returning `"Request not found."`, extra `client_id` rejection, preview -> confirm `create_request`, and `stdio` `list_requests`), with `audit_log` recording `['rejected_auth', 'success', 'rejected_cross_tenant', 'rejected_validation', 'preview', 'success', 'success']`.
+
+## 2026-12-15 — Commit Phase 3 & Phase 4 (Automated Test Suite)
+
+- **User request:** `"commit phase 3 and start phase 4"`
+- **Git actions:** Committed Phase 3 locally (`a1105e2` — `Phase 3: MCP server, Streamable HTTP and stdio transports`, staging `AI-LOG.md`, `PLAN.md`, `pyproject.toml`, `src/client_portal_mcp/server.py`); did not push.
+- **What AI produced (Phase 4):**
+  - Created `tests/__init__.py` and `tests/conftest.py` (isolated `client_portal_test` DB guard, Alembic `upgrade head`, per-test `TRUNCATE ... CASCADE` + `seed_database`, real Streamable HTTP ASGI + `stdio` subprocess helpers).
+  - Created `tests/test_isolation.py` (5 tests: scoped `list_requests`, cross-tenant `get_request` vs random UUID error parity, seeded injection target UUID `22222222-bbbb-4222-8222-000000000001` blocked for Northwind, cross-tenant `send_message` preview & confirm, cross-client `confirmation_id` uniform rejection).
+  - Created `tests/test_confirm.py` (10 tests: preview non-mutation + confirm success for `create_request` and `send_message`, invalid `(confirm, confirmation_id)` combos, replay rejection, threaded `Barrier(2)` concurrent double-confirm race test, expired `confirmation_id`, argument tampering, cross-tool reuse, closed `done`/`cancelled` rejection, and `SELECT ... FOR UPDATE` TOCTOU status change before confirm).
+  - Created `tests/test_validation.py` (30 tests incl. parametrized cases: missing/malformed/unknown/revoked/expired auth, HTTP ignoring `PORTAL_API_TOKEN`, `stdio` valid & missing auth, bad inputs across all 4 tools, unknown tool auditing, and reading historical overdue seeded requests).
+  - Created `tests/test_untrusted.py` (4 tests: `untrusted_user_data` framing on `list_requests`, `get_request`, `action_preview`, seeded prompt injection returned safely as data, tool descriptions).
+  - Created `tests/test_audit.py` (4 tests: all audit outcomes + preview-to-confirm linking, secret-key redaction & zero raw token leakage, `input_truncated`/`result_truncated` flags, and fail-closed rollback on simulated audit write failure).
+  - Added `path_separator = os` to `alembic.ini` to remove Alembic's `DeprecationWarning`.
+- **Bugs & test issues found and fixed:**
+  - `pytest` collection initially failed with `ModuleNotFoundError: No module named 'tests'`; fixed by adding `tests/__init__.py`.
+  - `ruff` flagged 3 `SIM117` nested `with` blocks in `tests/conftest.py` and 5 `I001` import-sorting issues; fixed and verified clean.
+  - `test_expired_confirmation_id_rejected` failed once on the first full run (then passed on re-runs), caused by comparing host `datetime.now(UTC) - 2m` against Postgres `func.now()` inside Docker Desktop; updated the test to backdate via SQL `func.now() - text("interval '2 minutes'")` for clock-skew immunity.
+- **Verification results:**
+  - `.venv/bin/ruff check src tests alembic`: passed (`All checks passed!`).
+  - `.venv/bin/pytest -v`: **53 passed in 4.93s** (0 warnings, 0 failures).
+
+## 2026-12-15 — Commit Phase 4
+
+- **User request:** `"commit phase 4 and do not start phase 5 yet."`
+- **What AI did:** Staged `alembic.ini`, `AI-LOG.md`, and `tests/` and committed Phase 4 locally without pushing or starting Phase 5.
