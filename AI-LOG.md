@@ -102,3 +102,18 @@
 
 - **User request:** `"commit phase 4 and do not start phase 5 yet."`
 - **What AI did:** Staged `alembic.ini`, `AI-LOG.md`, and `tests/` and committed Phase 4 locally without pushing or starting Phase 5.
+
+## 2026-12-15 — Phase 5 (`README.md`, Demo Script & Reply Email Draft)
+
+- **User request:** `"lets start with phase 5"`
+- **What AI produced:**
+  - Created `README.md` covering quick start, Streamable HTTP & `stdio` usage, MCP Inspector and AI client connection examples, full 4-tool reference, seeded workspaces & prompt-injection fixture UUIDs, 6-table schema, design choices & security tradeoffs ("choices" notes + honest two-step auto-confirm limitation), and test/lint instructions.
+  - Intentionally held `AI-REPORT.md` until the user explicitly triggers `"final report"` per `clockwrk-trial-ai-prompt.md`.
+- **Verification results:**
+  - `grep -n "cp_" README.md`: only the placeholder format string `cp_<12-hex>_<secret>` (no real tokens).
+  - `.venv/bin/ruff check src tests alembic`: passed (`All checks passed!`).
+
+## 2026-12-15 — Final Report (`AI-REPORT.md`)
+
+- **User request:** `"final report"`
+- **What AI produced:** Whole file `AI-REPORT.md` covering all 6 required sections from `clockwrk-trial-ai-prompt.md` (understanding of the project, how the candidate works with real quotes, debugging record, checking/verification record, AI vs. candidate code share per area, and work outside this chat).
